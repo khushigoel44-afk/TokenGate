@@ -25,7 +25,14 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
-  apps/gateway: {}
+  apps/gateway:
+    dependencies:
+      '@repo/db':
+        specifier: workspace:*
+        version: link:../../packages/prisma
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../../packages/typescript-config
 
   apps/realtime: {}
 
@@ -79,6 +86,9 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
     devDependencies:
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
