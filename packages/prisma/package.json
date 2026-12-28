@@ -8,16 +8,20 @@
   "license": "ISC",
   "type": "module",
   "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
     "@types/pg": "^8.23.1",
-    "prisma": "^7.10.1",
-    "@repo/typescript-config": "workspace:*"
+    "prisma": "^7.10.1"
+  },
+  "scripts": {
+    "build": "tsc -b"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "dotenv": "^18.0.10"
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
   },
   "exports": {
-    "./client": "./prisma/src/index.ts"
+    "./client": "./dist/prisma/src/index.js"
   }
 }

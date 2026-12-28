@@ -1,0 +1,14 @@
+import dotenv from "dotenv";
+dotenv.config();
+import express from "express";
+import signup from "../routes/auth.route.js"
+const app = express();
+
+app.use(express.json());
+
+app.use("/v1/auth", signup);
+
+app.listen(4000, ()=>{
+    console.log("Listening on Port 4000!")
+    console.log(process.env.DATABASE_URL)
+})
