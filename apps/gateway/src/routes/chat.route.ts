@@ -21,26 +21,31 @@ router.post("/chat", validateapi, async (req, res)=>{
             return;
         }
         const apirecordkey = res.locals.apikey_final;
+        console.log(apirecordkey);
         const recordpolicy = res.locals.activepolicy;
+        console.log(recordpolicy);
         const model = requestedmodel || recordpolicy.simple_model;
+        console.log(model);
 
         const rresult = await llmresponsegenerate(
             prompt,
             recordpolicy.maxtoken,
             model
         )
+        console.log(rresult);
 
         const cost = calculatecost(
             rresult.model,
             rresult.prompt_token,
             rresult.completion_token
         )
+        console.log(cost);
 
         const latency = Date.now() - starttime;
         
         const data = await client.usageLedger.create({
             data: {
-                tenantid: apirecordkey.tid, 
+                tenantid: apirecordkey.tenantid, 
                 apikeyid:apirecordkey.aid,
                 routingid: recordpolicy.rid,
                 model: rresult.model,
@@ -51,6 +56,7 @@ router.post("/chat", validateapi, async (req, res)=>{
                 cacheHit: false
             }
         })
+        console.log(data);
         res.json({
             model: rresult.model,
             reply: rresult.reply,
@@ -66,7 +72,8 @@ router.post("/chat", validateapi, async (req, res)=>{
 
     } catch(err){
         res.status(403).json({
-            message: "Some problem with the endpoint"
+            message: "Some problem with the endpoint",
+            err
         })
         return;
     }

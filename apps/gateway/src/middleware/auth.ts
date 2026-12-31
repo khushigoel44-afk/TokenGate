@@ -1,12 +1,8 @@
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { Request, Response, NextFunction } from "express";
 
-export interface AuthRequest extends Request{
-    name?: String
-}
-
 export function authmiddleware(
-    req: AuthRequest, 
+    req: Request, 
     res: Response, 
     next: NextFunction
     ){
@@ -26,14 +22,14 @@ export function authmiddleware(
     }
     const val = jwt.verify(token, jwtsec) as JwtPayload;
     console.log(val);
-    const name = val.name;
-    console.log(name);
-    if(!name){
+    const tenantid = val.tenantid;
+    console.log(tenantid);
+    if(!tenantid){
         res.status(403).json({
             message: "Some Malformed Data Entered!"
         })
         return;
     }
-    req.name = name;
+    res.locals.tenantid = tenantid;
     next();
 }

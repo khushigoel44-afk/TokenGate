@@ -74,10 +74,10 @@ router.post("/login", async (req,res)=>{
         })
         return;
     }
-    const validemail = await client.tenant.findFirst({
+    const tenantidvalidate = await client.tenant.findFirst({
         where: { email: email }
     })
-    if(!validemail) {
+    if(!tenantidvalidate) {
         res.status(403).json({
             message: "Email not present in the records.. Signup First!"
         })
@@ -91,7 +91,7 @@ router.post("/login", async (req,res)=>{
         return;
     }
     const token = jwt.sign({
-        name: validname.name
+        tenantid: tenantidvalidate.tid
     }, jwtsec)
 
     res.send({
