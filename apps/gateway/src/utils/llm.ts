@@ -57,7 +57,7 @@ export async function llmresponsegenerate(
 
         buffer+=decoder.decode(value, { stream:true });
 
-        const frames = buffer.split("\n\n");
+        const frames = buffer.split(/\r?\n\r?\n/);
         buffer = frames.pop() ?? "";
 
         for (const frame of frames) {
@@ -77,7 +77,7 @@ export async function llmresponsegenerate(
                         fullreply+=textdata;
                     }
                     prompttoken = parsed?.usageMetadata?.promptTokenCount ?? prompttoken;
-                    completiontoken = parsed?.usageMetsdata?.completionTokenCount ?? completiontoken;
+                    completiontoken = parsed?.usageMetsdata?.candidatesTokenCount ?? completiontoken;
                 } catch{
 
                 }

@@ -21,6 +21,8 @@ router.post("/chat", validateapi, async (req, res)=>{
             })
             return;
         }
+        console.log("********")
+        console.log(prompt)
         const apirecordkey = res.locals.apikey_final;
         console.log(apirecordkey);
         const recordpolicy = res.locals.activepolicy;
@@ -73,29 +75,73 @@ router.post("/chat", validateapi, async (req, res)=>{
             }
             })
             console.log(data);
+
+            if(!closedconnection){
+                res.write(
+                    `data: ${JSON.stringify({
+                        done: true,
+                        usage: {
+                            prompttoken: rresult.prompt_token,
+                            completiontoken: rresult.completion_token,
+                            cost_used: cost,
+                            latency
+                        }
+                    })}\n\n`
+                );
+                res.end();
+            } 
+            return;
         } else{
+                const rresult = await llmresponsegenerate(
+                    prompt,
+                    recordpolicy.maxtoken,
+                    model,
+                    () => {}
+                )
+                const cost = calculatecost(
+                    rresult.model,
+                    rresult.prompt_token,
+                    rresult.completion_token,
+                )
+                const latency = Date.now() - starttime;
+                const data = await client.usageLedger.create({
+                    data: {
+                        tenantid: apirecordkey.tenantid, 
+                        apikeyid:apirecordkey.aid,
+                        routingid: recordpolicy.rid,
+                        model: rresult.model,
+                        prompttoken: rresult.prompt_token,
+                        completiontoken: rresult.completion_token,
+                        actualcost: cost,
+                        savedcost: "0.000000",
+                        cacheHit: false
+                    }
+                })
+                    console.log(data);
+                res.json({
+                    model: rresult.model,
+                    reply: rresult.reply,
+                    usage: {
+                        prompttoken: rresult.prompt_token,
+                        completiontoken: rresult.completion_token,
+                        cost_usd: cost,
+                        latency: latency
+                    }
 
-        }
-
-        res.json({
-            model: rresult.model,
-            reply: rresult.reply,
-            usage: {
-                prompttoken: rresult.prompt_token,
-                completiontoken: rresult.completion_token,
-                cost_usd: cost,
-                latency: latency
-            }
-
-        })
-
+                })
+            } 
 
     } catch(err){
-        res.status(403).json({
-            message: "Some problem with the endpoint",
-            err
-        })
-        return;
+        console.error("chat endpoints error: ", err);
+        if(res.headersSent){
+            res.end();
+            return;
+        }
+
+        res.status(500).json({
+        message: "Some server (llm) side error!"
+    })
+    return;
     }
 })
 
