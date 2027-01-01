@@ -10,9 +10,10 @@ const router = express.Router() as Router;
 router.post("/chat", validateapi, async (req, res)=>{
     const starttime = Date.now();
     try{
-        const { prompt, model: requestedmodel } = req.body as {
+        const { prompt, model: requestedmodel, stream } = req.body as {
             prompt?: string,
-            model?: string
+            model?: string,
+            stream?: boolean
         }
         if(!prompt || typeof prompt!== 'string'){
             res.status(403).json({
@@ -27,23 +28,38 @@ router.post("/chat", validateapi, async (req, res)=>{
         const model = requestedmodel || recordpolicy.simple_model;
         console.log(model);
 
-        const rresult = await llmresponsegenerate(
-            prompt,
-            recordpolicy.maxtoken,
-            model
-        )
-        console.log(rresult);
+        if(stream){
+            res.setHeader("Content-Type", "text/event-stream");
+            res.setHeader("Cache-Control", "no-cache, no-transform");
+            res.setHeader("X-Accel-Buffering", "no");
+            res.setHeader("Connection", "keep-alive");
+            res.flushHeaders();
 
-        const cost = calculatecost(
-            rresult.model,
-            rresult.prompt_token,
-            rresult.completion_token
-        )
-        console.log(cost);
+            let closedconnection = false;
+            req.on("close", ()=>{
+                closedconnection = true;
+            })
 
-        const latency = Date.now() - starttime;
-        
-        const data = await client.usageLedger.create({
+            const rresult = await llmresponsegenerate(
+                prompt,
+                recordpolicy.maxtoken,
+                model,
+                (rawsseblock)=>{
+                    if(!closedconnection) res.write(rawsseblock);
+                }
+            )
+            console.log(rresult);
+
+            const cost = calculatecost(
+                rresult.model,
+                rresult.prompt_token,
+                rresult.completion_token
+            )
+            console.log(cost);
+
+            const latency = Date.now() - starttime;
+
+            const data = await client.usageLedger.create({
             data: {
                 tenantid: apirecordkey.tenantid, 
                 apikeyid:apirecordkey.aid,
@@ -55,8 +71,12 @@ router.post("/chat", validateapi, async (req, res)=>{
                 savedcost: "0.000000",
                 cacheHit: false
             }
-        })
-        console.log(data);
+            })
+            console.log(data);
+        } else{
+
+        }
+
         res.json({
             model: rresult.model,
             reply: rresult.reply,
